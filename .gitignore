@@ -1,2 +1,38 @@
+# Env / secrets
 .env
-backend/.venv/
+.env.*
+!.env.example
+
+# Terraform (keep .terraform.lock.hcl committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+tfplan
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Node / Cloudflare
+node_modules/
+.wrangler/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/

@@ -33,6 +33,9 @@ jobs:
       run:
         working-directory: terraform
     env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_ENDPOINT_URL_S3: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       TF_VAR_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
@@ -48,7 +51,7 @@ jobs:
       - name: Terraform Format & Init
         run: |
           terraform fmt -check
-          terraform init
+          terraform init -backend-config="endpoints={s3=\"https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com\"}"
 
       - name: Terraform Validate & Plan
         run: terraform plan -no-color -out=tfplan

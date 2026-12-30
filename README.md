@@ -22,6 +22,21 @@ docker model pull ai/qwen2.5
 ```
 
 ### 2. Provision Cloudflare Infrastructure
+
+Terraform state lives in the R2 bucket `docscontroller-tfstate` via the S3 backend. One-time setup:
+
+1. Create the state bucket (Terraform can't create its own state bucket):
+   `wrangler r2 bucket create docscontroller-tfstate`
+2. Create an R2 API token (Dashboard → R2 → Manage R2 API Tokens) with Object Read & Write on that bucket.
+
+Then export the backend credentials and endpoint before running `terraform init`:
+
+```bash
+export AWS_ACCESS_KEY_ID="<R2 access key id>"
+export AWS_SECRET_ACCESS_KEY="<R2 secret access key>"
+export AWS_ENDPOINT_URL_S3="https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com"
+```
+
 ```bash
 cd terraform
 terraform init
