@@ -1,0 +1,58 @@
+name: DocsController CI/CD
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate-containers:
+    name: Validate Backend & Frontend Builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Python syntax
+        run: python3 -m py_compile backend/app.py
+
+      - name: Build Backend Docker image
+        run: docker build -t docscontroller-api:ci ./backend
+
+      - name: Build Frontend Docker image
+        run: docker build -t docscontroller-ui:ci ./frontend
+
+  terraform:
+    name: Cloudflare Terraform Plan & Apply
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    env:
+      TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_domain: ${{ vars.DOMAIN }}
+      TF_VAR_ui_origin: ${{ vars.UI_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9.0"
+
+      - name: Terraform Format & Init
+        run: |
+          terraform fmt -check
+          terraform init
+
+      - name: Terraform Validate & Plan
+        run: terraform plan -no-color -out=tfplan
+
+      - name: Terraform Apply (master branch only)
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        run: terraform apply -auto-approve tfplan

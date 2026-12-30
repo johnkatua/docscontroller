@@ -50,5 +50,5 @@ services:
     restart: unless-stopped
     mem_limit: 128m
     depends_on:
-      - kenyalaw-api
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+      -docscontroller-api
+    command: tunnel --no-autoupdate run --token http://docscontroller-api:8000
