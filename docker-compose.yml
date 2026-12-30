@@ -1,0 +1,54 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: docscontroller-qdrant
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      QDRANT__STORAGE__ON_DISK_PAYLOAD: "true"
+    volumes:
+      - ./qdrant_data:/qdrant/storage
+  docscontroller-ui:
+    build: ./frontend
+    container_name: docscontroller-sveltekit-ui
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      - docscontroller-api
+    ports:
+      - "3000:3000"
+    environment:
+      FASTAPI_INTERNAL_URL: "http://docscontroller-api:8000"
+      ORIGIN: "http://localhost:3000"
+  docscontroller-api:
+    build: .
+    container_name: docscontroller-haystack-api
+    restart: unless-stopped
+    mem_limit: 1536m
+    depends_on:
+      - qdrant
+    ports:
+      - "8000:8000"
+    environment:
+      QDRANT_URL: "http://qdrant:6333"
+      DMR_BASE_URL: "http://docker.internal"
+      DMR_MODEL: "ai/llama3.2:1B-Q8_0"
+      R2_ENDPOINT_URL: "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+      R2_ACCESS_KEY_ID: "${R2_ACCESS_KEY_ID}"
+      R2_SECRET_ACCESS_KEY: "${R2_SECRET_ACCESS_KEY}"
+      R2_BUCKET_NAME: "${R2_BUCKET_NAME}"
+      R2_PREFIX: "${R2_PREFIX:-}"
+      PRESIGNED_URL_TTL: "3600"
+      WEBHOOK_SECRET: "${WEBHOOK_SECRET}"
+    extra_hosts:
+      - "model-runner.docker.internal:host-gateway"
+    volumes:
+      - ./storage:/app/storage
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: docscontroller-tunnel
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      - kenyalaw-api
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
